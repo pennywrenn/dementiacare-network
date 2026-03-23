@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>dementiacare.network — Building the infrastructure for connected care</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --night:      #080f1e;
+      --ink:        #1a1a2e;
+      --teal-deep:  #123a35;
+      --teal:       #1e6b5e;
+      --teal-mid:   #2a8a7a;
+      --teal-light: #3aaa9a;
+      --gold:       #c8964a;
+      --gold-light: #ddb870;
+      --rust:       #a04030;
+      --rust-light: #c86050;
+      --cream:      #e0d8be;
+      --warm-white: #ede8d2;
+      --beige-card: #f5f0e0;
+      --muted:      #5c5040;
+      --border:     rgba(92,80,64,0.15);
+    }
+
+    * { margin:0; padding:0; box-sizing:border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--warm-white);
+      color: #111111;
+      overflow-x: hidden;
+    }
+
+    /* ─── NAV ─── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0;
+      z-index: 200;
+      background: rgba(18,58,53,0.96);
+      backdrop-filter: blur(8px);
+      padding: 0 52px; height: 60px;
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid rgba(200,150,74,0.1);
+    }
+    .nav-brand {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 17px; font-weight: 400;
+      color: var(--cream); text-decoration: none; letter-spacing: 0.03em;
+    }
+    .nav-brand span { color: var(--gold); }
+    .nav-links { display: flex; gap: 28px; align-items: center; }
+    .nav-links a {
+      font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase;
+      color: rgba(240,237,230,0.65); text-decoration: none; transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--gold-light); }
+    .nav-links .nav-cta {
+      border: 1px solid rgba(200,150,74,0.3); padding: 6px 16px;
+      color: var(--gold-light) !important; font-size: 11px !important;
+    }
+    @media (max-width:680px) { nav { padding: 0 20px; } .nav-links a:not(.nav-cta) { display: none; } }
+
+    /* ─── HERO ─── */
+    .hero {
+      padding: 120px 72px 72px;
+      background: var(--warm-white);
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+    }
+
+    .hero-eyebrow {
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--teal-mid);
+      margin-bottom: 16px;
+    }
+
+    .hero h1 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(32px, 5vw, 62px);
+      font-weight: 400;
+      line-height: 1.1;
+      color: #111111;
+      max-width: 820px;
+      margin: 0 auto 20px;
+    }
+
+    .hero h1 em {
+      font-style: italic;
+      color: var(--teal-mid);
+    }
+
+    .hero-sub {
+      font-size: clamp(15px, 1.6vw, 18px);
+      font-weight: 300;
+      line-height: 1.75;
+      color: var(--muted);
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    @media (max-width:680px) { .hero { padding: 100px 28px 56px; } }
+
+    /* ─── NETWORK VISUALIZATION ─── */
+    .viz-section {
+      padding: 0 0 0;
+      background: var(--warm-white);
+    }
+
+    .viz-controls {
+      display: flex;
+      justify-content: center;
+      gap: 3px;
+      padding: 36px 0 0;
+    }
+
+    .viz-btn {
+      padding: 12px 32px;
+      font-family: 'Inter', sans-serif;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+      border: none;
+      transition: all 0.2s;
+    }
+
+    .viz-btn.state-messy {
+      background: rgba(160,64,48,0.12);
+      color: var(--rust);
+    }
+    .viz-btn.state-messy.active {
+      background: var(--rust);
+      color: white;
+    }
+
+    .viz-btn.state-org {
+      background: rgba(42,138,122,0.1);
+      color: var(--teal-mid);
+    }
+    .viz-btn.state-org.active {
+      background: var(--teal-mid);
+      color: white;
+    }
+
+    .viz-canvas-wrap {
+      position: relative;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 20px 24px 0;
+    }
+
+    canvas#networkViz {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .viz-caption {
+      display: flex;
+      justify-content: space-between;
+      padding: 12px 24px 32px;
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    .viz-caption-state {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 16px;
+      font-style: italic;
+      color: var(--muted);
+      transition: color 0.6s;
+    }
+
+    .viz-caption-state.lit { color: #111111; }
+
+    .viz-state-label {
+      text-align: center;
+      padding: 0 0 56px;
+    }
+
+    .viz-state-label h3 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(20px, 2.5vw, 28px);
+      font-weight: 400;
+      color: #111111;
+      margin-bottom: 6px;
+      transition: color 0.6s;
+    }
+
+    .viz-state-label p {
+      font-size: 14px;
+      color: var(--muted);
+      max-width: 540px;
+      margin: 0 auto;
+      line-height: 1.75;
+      transition: opacity 0.6s;
+    }
+
+    /* ─── WHAT THIS MEANS SECTION ─── */
+    .what-section {
+      background: var(--beige-card);
+      padding: 96px 72px;
+    }
+
+    @media (max-width:680px) { .what-section { padding: 80px 28px; } }
+
+    .section-label {
+      font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase;
+      color: var(--teal-mid); margin-bottom: 10px;
+    }
+    .section-divider {
+      width: 48px; height: 2px; background: var(--gold); margin-bottom: 36px;
+    }
+
+    .what-grid {
+      max-width: 1020px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 3px;
+    }
+
+    @media (max-width:680px) { .what-grid { grid-template-columns: 1fr; } }
+
+    .what-panel {
+      padding: 48px 40px;
+    }
+
+    .what-panel.messy-panel { background: rgba(160,64,48,0.06); }
+    .what-panel.org-panel   { background: rgba(42,138,122,0.06); }
+
+    .what-panel-label {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+    .messy-panel .what-panel-label { color: var(--rust); }
+    .org-panel   .what-panel-label { color: var(--teal-mid); }
+
+    .what-panel h3 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(20px, 2.5vw, 28px);
+      font-weight: 400;
+      color: #111111;
+      margin-bottom: 24px;
+      line-height: 1.3;
+    }
+
+    .what-list {
+      list-style: none;
+    }
+
+    .what-list li {
+      font-size: 13.5px;
+      line-height: 1.78;
+      color: var(--muted);
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .what-list li:last-child { border-bottom: none; }
+
+    .what-list .marker {
+      font-size: 14px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .messy-panel .marker { color: var(--rust); }
+    .org-panel   .marker { color: var(--teal-mid); }
+
+    /* ─── STANDARDS ─── */
+    .standards {
+      padding: 96px 72px;
+      background: var(--warm-white);
+    }
+
+    @media (max-width:680px) { .standards { padding: 80px 28px; } }
+
+    .standards-header {
+      max-width: 700px;
+      margin: 0 auto 64px;
+      text-align: center;
+    }
+
+    .standards-header h2 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(28px, 4vw, 46px);
+      font-weight: 400;
+      color: #111111;
+      margin-bottom: 14px;
+    }
+
+    .standards-header p {
+      font-size: 15px;
+      color: var(--muted);
+      line-height: 1.78;
+    }
+
+    .standards-grid {
+      max-width: 1020px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 3px;
+    }
+
+    @media (max-width:780px) { .standards-grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width:520px) { .standards-grid { grid-template-columns: 1fr; } }
+
+    .standard-card {
+      background: var(--beige-card);
+      padding: 36px 28px;
+      border-top: 2px solid var(--border);
+      transition: border-color 0.2s;
+    }
+    .standard-card:hover { border-top-color: var(--teal-mid); }
+
+    .standard-num {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 36px;
+      font-weight: 300;
+      color: rgba(42,138,122,0.25);
+      line-height: 1;
+      margin-bottom: 12px;
+    }
+
+    .standard-card h3 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 20px;
+      font-weight: 600;
+      color: #111111;
+      margin-bottom: 10px;
+      line-height: 1.3;
+    }
+
+    .standard-card p {
+      font-size: 13px;
+      line-height: 1.78;
+      color: var(--muted);
+    }
+
+    /* ─── WHO SECTION ─── */
+    .who-section {
+      background: var(--teal-deep);
+      padding: 96px 72px;
+    }
+
+    @media (max-width:680px) { .who-section { padding: 80px 28px; } }
+
+    .who-section .section-label { color: rgba(200,150,74,0.6); }
+
+    .who-section h2 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(28px, 4vw, 46px);
+      font-weight: 400;
+      color: var(--cream);
+      max-width: 600px;
+      margin-bottom: 56px;
+      line-height: 1.2;
+    }
+
+    .who-grid {
+      max-width: 1020px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 3px;
+    }
+
+    @media (max-width:780px) { .who-grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width:420px) { .who-grid { grid-template-columns: 1fr; } }
+
+    .who-card {
+      background: rgba(255,255,255,0.04);
+      padding: 32px 24px;
+      border-top: 1px solid rgba(200,150,74,0.15);
+    }
+
+    .who-card h3 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 19px;
+      font-weight: 600;
+      color: var(--gold-light);
+      margin-bottom: 10px;
+    }
+
+    .who-card p {
+      font-size: 13px;
+      line-height: 1.75;
+      color: rgba(224,216,190,0.55);
+    }
+
+    /* ─── FOUNDING STATEMENT ─── */
+    .founding {
+      padding: 96px 72px;
+      background: var(--beige-card);
+      text-align: center;
+    }
+
+    @media (max-width:680px) { .founding { padding: 80px 28px; } }
+
+    .founding blockquote {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(20px, 3vw, 32px);
+      font-weight: 300;
+      font-style: italic;
+      line-height: 1.55;
+      color: #111111;
+      max-width: 780px;
+      margin: 0 auto 24px;
+    }
+
+    .founding cite {
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-style: normal;
+    }
+    .founding cite::before { content: '— '; }
+
+    /* ─── JOIN CTA ─── */
+    .join {
+      padding: 96px 72px;
+      background: var(--warm-white);
+      text-align: center;
+    }
+
+    @media (max-width:680px) { .join { padding: 80px 28px; } }
+
+    .join h2 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(28px, 4vw, 48px);
+      font-weight: 400;
+      color: #111111;
+      margin-bottom: 14px;
+    }
+
+    .join p {
+      font-size: 15px;
+      color: var(--muted);
+      max-width: 520px;
+      margin: 0 auto 40px;
+      line-height: 1.78;
+    }
+
+    .join-buttons {
+      display: flex;
+      justify-content: center;
+      gap: 3px;
+      flex-wrap: wrap;
+    }
+
+    .btn-teal {
+      display: inline-block; background: var(--teal-mid); color: white;
+      padding: 14px 36px; font-size: 12px; font-weight: 500;
+      letter-spacing: 0.1em; text-transform: uppercase; text-decoration: none;
+      border: none; cursor: pointer; font-family: 'Inter', sans-serif;
+      transition: background 0.2s;
+    }
+    .btn-teal:hover { background: var(--teal); }
+
+    .btn-outline {
+      display: inline-block;
+      background: transparent;
+      color: var(--teal-mid);
+      padding: 13px 36px;
+      font-size: 12px; font-weight: 500;
+      letter-spacing: 0.1em; text-transform: uppercase; text-decoration: none;
+      border: 1px solid var(--teal-mid);
+      font-family: 'Inter', sans-serif;
+      transition: all 0.2s;
+    }
+    .btn-outline:hover { background: rgba(42,138,122,0.06); }
+
+    /* ─── ECOSYSTEM ─── */
+    .ecosystem { background: var(--teal-deep); padding: 40px 72px; text-align: center; }
+    .ecosystem p { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(224,216,190,0.45); margin-bottom: 16px; }
+    .eco-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 20px 32px; }
+    .eco-links a { font-family: 'Cormorant Garamond', serif; font-size: 14px; color: rgba(200,150,74,0.65); text-decoration: none; transition: color 0.2s; }
+    .eco-links a:hover { color: var(--gold); }
+    .eco-links a.current { color: var(--gold); border-bottom: 1px solid rgba(200,150,74,0.4); }
+
+    /* ─── FOOTER ─── */
+    footer { background: var(--night); padding: 64px 72px 40px; }
+    .footer-grid { max-width: 1080px; margin: 0 auto; display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 56px; margin-bottom: 48px; }
+    @media (max-width:700px) { footer { padding: 60px 28px 36px; } .footer-grid { grid-template-columns: 1fr; gap: 32px; } }
+    .footer-brand { font-family: 'Cormorant Garamond', serif; font-size: 18px; color: var(--cream); margin-bottom: 10px; }
+    .footer-brand span { color: var(--gold); }
+    .footer-tagline { font-size: 12.5px; line-height: 1.75; color: rgba(224,216,190,0.45); }
+    .footer-col h4 { font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; color: rgba(224,216,190,0.35); margin-bottom: 16px; }
+    .footer-col a { display: block; font-size: 13px; color: rgba(224,216,190,0.55); text-decoration: none; margin-bottom: 8px; transition: color 0.2s; }
+    .footer-col a:hover { color: var(--gold-light); }
+    .footer-bottom { border-top: 1px solid rgba(224,216,190,0.07); padding-top: 28px; display: flex; justify-content: space-between; align-items: center; max-width: 1080px; margin: 0 auto; }
+    .footer-bottom p { font-size: 11.5px; color: rgba(224,216,190,0.25); }
+    .footer-partner { font-size: 11px; color: rgba(224,216,190,0.25); font-style: italic; }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="nav-brand">dementiacare<span>.</span>network</a>
+  <div class="nav-links">
+    <a href="#">Standards</a>
+    <a href="#">For Providers</a>
+    <a href="#">For Families</a>
+    <a href="#" class="nav-cta">Join the Network</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-eyebrow">A standards &amp; accountability initiative</div>
+  <h1>The care network is not broken.<br><em>It was never built.</em></h1>
+  <p class="hero-sub">dementiacare.network is building the infrastructure for connected, consent-centered dementia care — because a fragmented system is not a neutral one.</p>
+</section>
+
+<!-- VISUALIZATION -->
+<section class="viz-section">
+
+  <div class="viz-controls">
+    <button class="viz-btn state-messy active" id="btnMessy" onclick="switchState('messy')">
+      The network as it is
+    </button>
+    <button class="viz-btn state-org" id="btnOrg" onclick="switchState('org')">
+      The network as it could be
+    </button>
+  </div>
+
+  <div class="viz-canvas-wrap">
+    <canvas id="networkViz" width="920" height="480"></canvas>
+  </div>
+
+  <div class="viz-state-label" id="stateLabel">
+    <h3 id="stateTitle">Fragmented. Opaque. The patient is surrounded but not centered.</h3>
+    <p id="stateDesc">Decisions are made across the network without the patient's knowledge. Providers communicate around the family. Financial and legal arrangements are put in place informally. No one owns the full picture.</p>
+  </div>
+
+</section>
+
+<!-- WHAT THIS MEANS -->
+<section class="what-section">
+  <div class="what-grid">
+
+    <div class="what-panel messy-panel">
+      <div class="what-panel-label">The Current Reality</div>
+      <h3>Care happens around the patient, not with them.</h3>
+      <ul class="what-list">
+        <li><span class="marker">✕</span> Facilities communicate with insurers without family knowledge</li>
+        <li><span class="marker">✕</span> Financial decisions made through informal third-party channels</li>
+        <li><span class="marker">✕</span> Legal proxy arrangements put in place without full patient participation</li>
+        <li><span class="marker">✕</span> Diagnosis communicated to facility before family is told</li>
+        <li><span class="marker">✕</span> No single party holds the complete picture</li>
+        <li><span class="marker">✕</span> Patient requests for records denied without documented justification</li>
+      </ul>
+    </div>
+
+    <div class="what-panel org-panel">
+      <div class="what-panel-label">The Standard We're Building Toward</div>
+      <h3>Every connection in the care network is visible and consented to.</h3>
+      <ul class="what-list">
+        <li><span class="marker">✓</span> Patient is the acknowledged hub of all care decisions</li>
+        <li><span class="marker">✓</span> All inter-party communications are documented and disclosed</li>
+        <li><span class="marker">✓</span> Financial arrangements made with patient awareness or documented proxy</li>
+        <li><span class="marker">✓</span> Legal designations traceable and available to family</li>
+        <li><span class="marker">✓</span> Medical records accessible to patient and authorized family</li>
+        <li><span class="marker">✓</span> Informed consent is a living process, not a one-time form</li>
+      </ul>
+    </div>
+
+  </div>
+</section>
+
+<!-- STANDARDS -->
+<section class="standards">
+  <div class="standards-header">
+    <div class="section-label">The Framework</div>
+    <div class="section-divider" style="margin:10px auto 24px;"></div>
+    <h2>Six standards for accountable dementia care</h2>
+    <p>These are not aspirational. They are the minimum conditions under which a patient with dementia retains dignity, agency, and legal standing.</p>
+  </div>
+
+  <div class="standards-grid">
+    <div class="standard-card">
+      <div class="standard-num">01</div>
+      <h3>Consent as Infrastructure</h3>
+      <p>Informed consent is documented at every decision point — not once at admission. Capacity assessments are standardized and regularly updated.</p>
+    </div>
+    <div class="standard-card">
+      <div class="standard-num">02</div>
+      <h3>Transparent Proxy</h3>
+      <p>Any proxy designation — legal, financial, medical — is disclosed to all relevant care parties. Side arrangements with institutions are not permitted without documentation.</p>
+    </div>
+    <div class="standard-card">
+      <div class="standard-num">03</div>
+      <h3>Records Access</h3>
+      <p>A patient whose legal rights are intact cannot be denied access to their own medical records. Denial requires documented clinical justification.</p>
+    </div>
+    <div class="standard-card">
+      <div class="standard-num">04</div>
+      <h3>Communication Disclosure</h3>
+      <p>Inter-party communications about a patient — between facility, insurer, and financial institution — are logged and available to the patient's designated advocate.</p>
+    </div>
+    <div class="standard-card">
+      <div class="standard-num">05</div>
+      <h3>Diagnosis Standards</h3>
+      <p>Dementia diagnoses meet established clinical criteria. Standardized cognitive testing, differential diagnosis for reversible causes, and neurological assessment are required before diagnosis.</p>
+    </div>
+    <div class="standard-card">
+      <div class="standard-num">06</div>
+      <h3>Family Integration</h3>
+      <p>Families are not observers in the care network. Their role, information access, and decision-making authority are defined, documented, and honored.</p>
+    </div>
+  </div>
+</section>
+
+<!-- WHO THIS IS FOR -->
+<section class="who-section">
+  <div class="section-label">Who This Is For</div>
+  <div class="section-divider" style="background:rgba(200,150,74,0.4); margin-bottom:32px;"></div>
+  <h2>Everyone inside the care network has a role to play.</h2>
+
+  <div class="who-grid">
+    <div class="who-card">
+      <h3>Memory Care Facilities</h3>
+      <p>Adopt and signal adherence to accountability standards. Differentiate on transparency, not marketing.</p>
+    </div>
+    <div class="who-card">
+      <h3>Healthcare Providers</h3>
+      <p>Diagnose with rigor. Communicate with families. Document consent as a clinical practice, not a formality.</p>
+    </div>
+    <div class="who-card">
+      <h3>Families &amp; Advocates</h3>
+      <p>Know what standards exist. Hold facilities to them. Use the tools we're building to identify gaps before admission.</p>
+    </div>
+    <div class="who-card">
+      <h3>Policy &amp; Research</h3>
+      <p>The CMS GUIDE Model is a beginning. This network builds the evidence base for what connected, accountable care actually looks like in practice.</p>
+    </div>
+  </div>
+</section>
+
+<!-- FOUNDING STATEMENT -->
+<section class="founding">
+  <div class="section-label">The Founding Observation</div>
+  <div class="section-divider" style="margin:10px auto 32px;"></div>
+  <blockquote>
+    "A man whose legal rights were never formally removed asked for a copy of his own medical records.<br>He was denied.<br>The system does not require a formal process to treat a patient as if they have no standing."
+  </blockquote>
+  <cite>The founding case — Dementia Deserves Better, 2026</cite>
+</section>
+
+<!-- JOIN CTA -->
+<section class="join">
+  <h2>Build the network with us.</h2>
+  <p>dementiacare.network is in early development. We are seeking facilities, providers, researchers, and advocates committed to building the infrastructure for accountable care.</p>
+  <div class="join-buttons">
+    <a href="#" class="btn-teal">Join the Network</a>
+    <a href="#" class="btn-outline">Read the Standards</a>
+  </div>
+</section>
+
+<!-- ECOSYSTEM -->
+<div class="ecosystem">
+  <p>The Dementia Deserves Better Ecosystem</p>
+  <div class="eco-links">
+    <a href="#">dementiadeservesbetter.com</a>
+    <a href="#">dementia.exchange</a>
+    <a href="#">dementia.chat</a>
+    <a href="#">dementiadeservesbetter.org</a>
+    <a href="#">dementiadeservesbetter.healthcare</a>
+    <a href="#" class="current">dementiacare.network</a>
+    <a href="#">dementia.partners</a>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-grid">
+    <div>
+      <div class="footer-brand">dementiacare<span>.</span>network</div>
+      <div class="footer-tagline">Standards and accountability infrastructure<br>for connected, consent-centered dementia care.<br><br>A Dementia Deserves Better initiative.</div>
+    </div>
+    <div class="footer-col">
+      <h4>Standards</h4>
+      <a href="#">The Framework</a>
+      <a href="#">For Facilities</a>
+      <a href="#">For Providers</a>
+      <a href="#">Research Basis</a>
+    </div>
+    <div class="footer-col">
+      <h4>Connect</h4>
+      <a href="#">Join the Network</a>
+      <a href="#">For Families</a>
+      <a href="#">Contact</a>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <p>© 2026 dementiacare.network. All rights reserved.</p>
+    <span class="footer-partner">A Dementia Deserves Better initiative</span>
+  </div>
+</footer>
+
+<script>
+/* ─────────────────────────────────────────────
+   NETWORK VISUALIZATION
+   Two states: messy (fragmented) and organized (consent-centered)
+   Canvas animation with smooth lerp transition
+───────────────────────────────────────────── */
+
+const canvas = document.getElementById('networkViz');
+const ctx    = canvas.getContext('2d');
+const W = canvas.width;
+const H = canvas.height;
+
+// Node definitions
+const nodes = [
+  {
+    id: 'patient',
+    label: 'Patient',
+    messy: { x: 430, y: 260 },
+    org:   { x: 460, y: 240 },
+    messyColor: '#8a5a3a',
+    orgColor:   '#c8964a',
+    r: 18,
+    orgR: 22
+  },
+  {
+    id: 'family',
+    label: 'Family',
+    messy: { x: 160, y: 155 },
+    org:   { x: 460, y: 85 },
+    messyColor: '#7a7060',
+    orgColor:   '#2a8a7a',
+    r: 11
+  },
+  {
+    id: 'pcp',
+    label: 'Primary\nCare MD',
+    messy: { x: 600, y: 105 },
+    org:   { x: 620, y: 128 },
+    messyColor: '#7a7060',
+    orgColor:   '#2a8a7a',
+    r: 11
+  },
+  {
+    id: 'specialist',
+    label: 'Neurologist',
+    messy: { x: 740, y: 220 },
+    org:   { x: 680, y: 258 },
+    messyColor: '#7a7060',
+    orgColor:   '#2a8a7a',
+    r: 11
+  },
+  {
+    id: 'facility',
+    label: 'Memory Care\nFacility',
+    messy: { x: 680, y: 380 },
+    org:   { x: 600, y: 378 },
+    messyColor: '#7a7060',
+    orgColor:   '#2a8a7a',
+    r: 13
+  },
+  {
+    id: 'social',
+    label: 'Social\nWorker',
+    messy: { x: 260, y: 390 },
+    org:   { x: 320, y: 378 },
+    messyColor: '#7a7060',
+    orgColor:   '#2a8a7a',
+    r: 10
+  },
+  {
+    id: 'legal',
+    label: 'Legal\nProxy',
+    messy: { x: 80,  y: 300 },
+    org:   { x: 240, y: 258 },
+    messyColor: '#7a7060',
+    orgColor:   '#2a8a7a',
+    r: 11
+  },
+  {
+    id: 'financial',
+    label: 'Financial\nInstitution',
+    messy: { x: 120, y: 420 },
+    org:   { x: 300, y: 128 },
+    messyColor: '#7a7060',
+    orgColor:   '#2a8a7a',
+    r: 11
+  },
+  {
+    id: 'insurance',
+    label: 'Insurance /\nMedicare',
+    messy: { x: 480, y: 430 },
+    org:   { x: 460, y: 408 },
+    messyColor: '#7a7060',
+    orgColor:   '#2a8a7a',
+    r: 11
+  }
+];
+
+// Edges for each state
+// messy: connections that bypass patient, opaque, crossing
+const messyEdges = [
+  // Legitimate but thin
+  { a: 'patient', b: 'family',    type: 'thin' },
+  { a: 'patient', b: 'pcp',       type: 'thin' },
+  // Bypassing connections — the problem
+  { a: 'facility',   b: 'insurance',  type: 'bypass' },
+  { a: 'facility',   b: 'financial',  type: 'bypass' },
+  { a: 'legal',      b: 'financial',  type: 'bypass' },
+  { a: 'pcp',        b: 'facility',   type: 'bypass' },
+  { a: 'pcp',        b: 'specialist', type: 'bypass' },
+  { a: 'insurance',  b: 'pcp',        type: 'bypass' },
+  { a: 'family',     b: 'facility',   type: 'bypass' },
+  { a: 'social',     b: 'facility',   type: 'bypass' },
+  { a: 'specialist', b: 'facility',   type: 'bypass' },
+  { a: 'legal',      b: 'facility',   type: 'bypass' },
+];
+
+// org: all connections through/with patient, clean radial
+const orgEdges = [
+  { a: 'patient', b: 'family'    },
+  { a: 'patient', b: 'pcp'       },
+  { a: 'patient', b: 'specialist'},
+  { a: 'patient', b: 'facility'  },
+  { a: 'patient', b: 'social'    },
+  { a: 'patient', b: 'legal'     },
+  { a: 'patient', b: 'financial' },
+  { a: 'patient', b: 'insurance' },
+  // Secondary connections (coordinated, with patient's knowledge)
+  { a: 'family',  b: 'legal',     secondary: true },
+  { a: 'pcp',     b: 'specialist',secondary: true },
+  { a: 'pcp',     b: 'facility',  secondary: true },
+];
+
+// State management
+let currentT = 0; // 0 = messy, 1 = org
+let targetT  = 0;
+let animating = false;
+
+function lerp(a, b, t) { return a + (b - a) * t; }
+function easeInOut(t)  { return t < 0.5 ? 2*t*t : -1+(4-2*t)*t; }
+
+function getNodePos(node, t) {
+  const e = easeInOut(t);
+  return {
+    x: lerp(node.messy.x, node.org.x, e),
+    y: lerp(node.messy.y, node.org.y, e)
+  };
+}
+
+function getNodeColor(node, t) {
+  // Parse hex to rgb and lerp
+  function hexToRgb(hex) {
+    const r = parseInt(hex.slice(1,3),16);
+    const g = parseInt(hex.slice(3,5),16);
+    const b = parseInt(hex.slice(5,7),16);
+    return [r,g,b];
+  }
+  const mc = hexToRgb(node.messyColor);
+  const oc = hexToRgb(node.orgColor);
+  const e = easeInOut(t);
+  const r = Math.round(lerp(mc[0],oc[0],e));
+  const g = Math.round(lerp(mc[1],oc[1],e));
+  const b = Math.round(lerp(mc[2],oc[2],e));
+  return `rgb(${r},${g},${b})`;
+}
+
+function getNodeById(id) {
+  return nodes.find(n => n.id === id);
+}
+
+function drawFrame(t) {
+  ctx.clearRect(0,0,W,H);
+
+  // Background
+  ctx.fillStyle = '#ede8d2';
+  ctx.fillRect(0,0,W,H);
+
+  const e = easeInOut(t);
+
+  // ─ Draw messy edges (fade out as t increases) ─
+  const messyAlpha = (1-e) * 0.55;
+  if (messyAlpha > 0.01) {
+    for (const edge of messyEdges) {
+      const na = getNodeById(edge.a);
+      const nb = getNodeById(edge.b);
+      const pa = getNodePos(na, t);
+      const pb = getNodePos(nb, t);
+
+      ctx.save();
+      if (edge.type === 'bypass') {
+        // Dashed, rust color — shows the problem connections
+        ctx.setLineDash([4, 5]);
+        ctx.strokeStyle = `rgba(160,64,48,${messyAlpha * 0.85})`;
+        ctx.lineWidth = 1.5;
+      } else {
+        ctx.setLineDash([]);
+        ctx.strokeStyle = `rgba(90,70,50,${messyAlpha * 0.5})`;
+        ctx.lineWidth = 1;
+      }
+      ctx.beginPath();
+      ctx.moveTo(pa.x, pa.y);
+      ctx.lineTo(pb.x, pb.y);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // ─ Draw org edges (fade in as t increases) ─
+  const orgAlpha = e * 0.65;
+  if (orgAlpha > 0.01) {
+    for (const edge of orgEdges) {
+      const na = getNodeById(edge.a);
+      const nb = getNodeById(edge.b);
+      const pa = getNodePos(na, t);
+      const pb = getNodePos(nb, t);
+
+      ctx.save();
+      ctx.setLineDash([]);
+      if (edge.secondary) {
+        ctx.strokeStyle = `rgba(42,138,122,${orgAlpha * 0.45})`;
+        ctx.lineWidth = 1;
+        ctx.setLineDash([5,4]);
+      } else {
+        ctx.strokeStyle = `rgba(42,138,122,${orgAlpha})`;
+        ctx.lineWidth = 1.8;
+      }
+      ctx.beginPath();
+      ctx.moveTo(pa.x, pa.y);
+      ctx.lineTo(pb.x, pb.y);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // ─ Draw nodes ─
+  for (const node of nodes) {
+    const pos = getNodePos(node, t);
+    const color = getNodeColor(node, t);
+    const radius = lerp(node.r, node.orgR || node.r, easeInOut(t));
+
+    // Glow for patient node in org state
+    if (node.id === 'patient' && e > 0.3) {
+      ctx.save();
+      const glowAlpha = (e - 0.3) / 0.7;
+      const gradient = ctx.createRadialGradient(pos.x, pos.y, radius, pos.x, pos.y, radius * 3.5);
+      gradient.addColorStop(0, `rgba(200,150,74,${glowAlpha * 0.18})`);
+      gradient.addColorStop(1, 'rgba(200,150,74,0)');
+      ctx.fillStyle = gradient;
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.y, radius * 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Node circle
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(pos.x, pos.y, radius, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+
+    // Ring for patient node
+    if (node.id === 'patient') {
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.y, radius + 4, 0, Math.PI * 2);
+      ctx.strokeStyle = getNodeColor(node, t);
+      ctx.globalAlpha = 0.3;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Label
+    const lines = node.label.split('\n');
+    ctx.save();
+    ctx.font = `${node.id === 'patient' ? '600 ' : '400 '}12px Inter, sans-serif`;
+    ctx.fillStyle = e > 0.5 ? '#2a2010' : '#3a3020';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+
+    // Label position: below node (or above if at bottom)
+    const labelY = pos.y + radius + 6;
+    const labelX = pos.x;
+
+    for (let i = 0; i < lines.length; i++) {
+      ctx.fillText(lines[i], labelX, labelY + i * 14);
+    }
+    ctx.restore();
+  }
+
+  // ─ "Informed Consent" label appears in org state ─
+  if (e > 0.55) {
+    const alpha = Math.min(1, (e - 0.55) / 0.35);
+    const patientPos = getNodePos(getNodeById('patient'), t);
+    ctx.save();
+    ctx.font = 'italic 300 11px "Cormorant Garamond", serif';
+    ctx.fillStyle = `rgba(42,138,122,${alpha * 0.65})`;
+    ctx.textAlign = 'center';
+    ctx.letterSpacing = '0.08em';
+    ctx.fillText('patient at center', patientPos.x, patientPos.y - 34);
+    ctx.restore();
+  }
+}
+
+function animate() {
+  if (Math.abs(currentT - targetT) < 0.001) {
+    currentT = targetT;
+    drawFrame(currentT);
+    animating = false;
+    return;
+  }
+  currentT += (targetT - currentT) * 0.04;
+  drawFrame(currentT);
+  requestAnimationFrame(animate);
+}
+
+function switchState(state) {
+  targetT = (state === 'org') ? 1 : 0;
+
+  // Update buttons
+  document.getElementById('btnMessy').classList.toggle('active', state === 'messy');
+  document.getElementById('btnOrg').classList.toggle('active', state === 'org');
+
+  // Update label
+  const title = document.getElementById('stateTitle');
+  const desc  = document.getElementById('stateDesc');
+
+  if (state === 'org') {
+    title.textContent = 'Connected. Transparent. The patient is the hub.';
+    desc.textContent  = 'Every connection in the care network flows with the patient\u2019s knowledge and consent. Information does not travel around the person it belongs to.';
+  } else {
+    title.textContent = 'Fragmented. Opaque. The patient is surrounded but not centered.';
+    desc.textContent  = 'Decisions are made across the network without the patient\'s knowledge. Providers communicate around the family. Financial and legal arrangements are put in place informally. No one owns the full picture.';
+  }
+
+  if (!animating) {
+    animating = true;
+    animate();
+  }
+}
+
+// Initial draw and auto-start
+drawFrame(0);
+
+// Auto-transition to org state after 2 seconds, then cycle
+setTimeout(() => switchState('org'), 2000);
+</script>
+
+</body>
+</html>
